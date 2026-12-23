@@ -1,0 +1,6 @@
+{
+  "name": "Mercado",
+  "description": "Marketplace multi-vendedor offline-first para Cuba y expansión multi-país, multi-idioma (es/en) y multi-moneda (CUP/USD/EUR) con pagos manuales, Zelle, efectivo contra entrega, escrow y seguimiento de envíos.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

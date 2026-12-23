@@ -1,0 +1,122 @@
+openapi: 3.1.0
+info:
+  title: Mercado REST API
+  version: 1.0.0
+  description: API REST versionada para marketplace multi-vendedor offline-first (Cuba y expansión multi-país).
+servers:
+  - url: /api/v1
+paths:
+  /auth/register:
+    post:
+      summary: Registro de usuario (rol buyer por defecto)
+      responses: { "201": { description: Usuario creado y sesión iniciada } }
+  /auth/login:
+    post:
+      summary: Inicio de sesión con rate limiting (10 fallos/5m -> 429 + audit_logs)
+      responses:
+        "200": { description: Token de sesión emitido }
+        "429": { description: Demasiados intentos fallidos }
+  /auth/logout:
+    post:
+      summary: Cerrar sesión
+      responses: { "200": { description: Sesión revocada } }
+  /me:
+    get:
+      summary: Perfil y roles del usuario autenticado
+      responses: { "200": { description: Datos del usuario } }
+  /categories:
+    get:
+      summary: Listar categorías jerárquicas con tipo y comisión
+      responses: { "200": { description: Lista de categorías } }
+  /products:
+    get:
+      summary: Catálogo con búsqueda full-text, filtros facetados y ordenamiento
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string }
+        - name: category
+          in: query
+          schema: { type: string }
+        - name: type
+          in: query
+          schema: { type: string, enum: [physical, service, digital] }
+        - name: verified
+          in: query
+          schema: { type: boolean }
+      responses: { "200": { description: Productos y facetas } }
+  /products/{slug}:
+    get:
+      summary: Detalle de producto, variantes, vendedor y reseñas aprobadas
+      responses: { "200": { description: Producto } }
+  /sellers/{slug}:
+    get:
+      summary: Tienda de vendedor, políticas y productos
+      responses: { "200": { description: Vendedor } }
+  /checkout/quote:
+    post:
+      summary: Cotizar carrito multi-vendedor, envío y cupón
+      responses: { "200": { description: Resumen cotizado } }
+  /checkout/orders:
+    post:
+      summary: Crear orden dividida en seller_orders con reserva atómica de stock
+      responses: { "201": { description: Orden creada } }
+  /orders:
+    get:
+      summary: Mis pedidos (o todos para support/admin)
+      responses: { "200": { description: Lista de pedidos } }
+  /orders/{id}/confirm-delivery:
+    post:
+      summary: Confirmar entrega e iniciar liberación de escrow
+      responses: { "200": { description: Orden confirmada } }
+  /payments/manual:
+    post:
+      summary: Registrar comprobante de transferencia manual o Zelle (pending_review)
+      responses: { "201": { description: Pago en revisión } }
+  /payments/manual/{id}/confirm:
+    post:
+      summary: Confirmar pago manual (support/admin) con nota en audit_logs
+      responses: { "200": { description: Pago confirmado } }
+  /payments/manual/{id}/reject:
+    post:
+      summary: Rechazar pago manual (support/admin)
+      responses: { "200": { description: Pago rechazado } }
+  /track/{code}:
+    get:
+      summary: Seguimiento público de envío por código
+      responses: { "200": { description: Estado del envío } }
+  /conversations:
+    get:
+      summary: Listar conversaciones del usuario
+      responses: { "200": { description: Conversaciones } }
+    post:
+      summary: Iniciar o recuperar conversación comprador-vendedor
+      responses: { "201": { description: Conversación } }
+  /conversations/{id}/messages:
+    post:
+      summary: Enviar mensaje (filtra enlaces externos y datos de pago por regex)
+      responses: { "201": { description: Mensaje enviado } }
+  /reviews:
+    post:
+      summary: Crear reseña (entra en cola de moderación)
+      responses: { "201": { description: Reseña en revisión } }
+  /disputes:
+    post:
+      summary: Abrir disputa dentro de los 7 días post-entrega
+      responses: { "201": { description: Disputa abierta } }
+  /disputes/{id}/resolve:
+    patch:
+      summary: Resolver disputa (support/moderator/admin)
+      responses: { "200": { description: Disputa resuelta } }
+  /admin/audit-logs:
+    get:
+      summary: Registro inmutable de auditoría
+      responses: { "200": { description: Logs } }
+  /admin/payouts/{id}/approve:
+    post:
+      summary: Aprobar payout a vendedor
+      responses: { "200": { description: Payout aprobado } }
+  /affiliate/me:
+    get:
+      summary: Dashboard y métricas de afiliado
+      responses: { "200": { description: Estadísticas de afiliado } }
