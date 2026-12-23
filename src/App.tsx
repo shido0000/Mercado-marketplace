@@ -26,6 +26,7 @@ import { OrdersView } from './components/OrdersView';
 import { TrackingView } from './components/TrackingView';
 import { ChatModal } from './components/ChatModal';
 import { RolePanel } from './components/RolePanel';
+import { SellerOnboardingModal } from './components/SellerOnboardingModal';
 
 type View = 'catalog' | 'sellers' | 'track' | 'orders' | 'checkout' | 'panel';
 
@@ -92,6 +93,8 @@ export default function App() {
 
   // Modals & transient state
   const [authOpen, setAuthOpen] = useState(false);
+  const [sellerOnboardingOpen, setSellerOnboardingOpen] = useState(false);
+  const [resumeSellerOnboarding, setResumeSellerOnboarding] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
   const [chatOpen, setChatOpen] = useState(false);
@@ -480,10 +483,16 @@ export default function App() {
                     <span aria-hidden="true">·</span>
                     <button
                       type="button"
-                      onClick={() => { setView('panel'); }}
+                      onClick={() => {
+                        if (user?.sellerId) {
+                          setView('panel');
+                        } else {
+                          setSellerOnboardingOpen(true);
+                        }
+                      }}
                       className="font-medium text-blue-700 hover:underline cursor-pointer"
                     >
-                      {copy.heroSellCta}
+                      {user?.sellerId ? (locale === 'es' ? 'Mi tienda' : 'My store') : copy.heroSellCta}
                     </button>
                   </div>
                 </div>
@@ -698,12 +707,25 @@ export default function App() {
 
         {view === 'sellers' && (
           <section className="mx-auto max-w-7xl px-4 sm:px-6 py-8">
-            <h1 className="font-display text-2xl font-bold text-slate-900">{copy.sellersTitle}</h1>
-            <p className="mt-1 text-sm text-slate-600">
-              {locale === 'es'
-                ? '10 tiendas verificadas en Cuba, EE.UU. y España con protección en custodia.'
-                : '10 verified stores across Cuba, US, and Spain backed by escrow protection.'}
-            </p>
+            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-4">
+              <div>
+                <h1 className="font-display text-2xl font-bold text-slate-900">{copy.sellersTitle}</h1>
+                <p className="mt-1 text-sm text-slate-600">
+                  {locale === 'es'
+                    ? `${sellers.length} tiendas verificadas en Cuba, EE.UU. y España con protección en custodia.`
+                    : `${sellers.length} verified stores across Cuba, US, and Spain backed by escrow protection.`}
+                </p>
+              </div>
+              {!user?.sellerId && (
+                <button
+                  type="button"
+                  onClick={() => setSellerOnboardingOpen(true)}
+                  className="rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-800 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  {locale === 'es' ? 'Crear mi tienda' : 'Create my store'}
+                </button>
+              )}
+            </div>
             <div className="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               {sellers.map((s) => (
                 <article key={s.id} className="rounded-xl bg-white border border-slate-200 p-5 flex flex-col">
@@ -781,6 +803,7 @@ export default function App() {
             currency={currency}
             rates={rates}
             onRequireAuth={() => setAuthOpen(true)}
+            onOpenSellerOnboarding={() => setSellerOnboardingOpen(true)}
             onRatesUpdated={setRates}
             onCatalogChanged={loadProducts}
           />
@@ -839,10 +862,37 @@ export default function App() {
       <AuthModal
         open={authOpen}
         locale={locale}
-        onClose={() => setAuthOpen(false)}
+        onClose={() => { setAuthOpen(false); setResumeSellerOnboarding(false); }}
         onSuccess={(u) => {
           setUser(u);
           setToast(`${locale === 'es' ? 'Hola,' : 'Welcome,'} ${u.name}`);
+          if (resumeSellerOnboarding) {
+            setResumeSellerOnboarding(false);
+            if (!u.sellerId) setSellerOnboardingOpen(true);
+            else setView('panel');
+          }
+        }}
+      />
+
+      <SellerOnboardingModal
+        open={sellerOnboardingOpen}
+        locale={locale}
+        user={user}
+        onRequireAuth={() => {
+          setResumeSellerOnboarding(true);
+          setSellerOnboardingOpen(false);
+          setAuthOpen(true);
+        }}
+        onClose={() => setSellerOnboardingOpen(false)}
+        onCreated={({ seller, user: updatedUser }) => {
+          setUser(updatedUser);
+          loadSellers();
+          setView('panel');
+          setToast(
+            locale === 'es'
+              ? `Tienda "${seller.storeName}" creada y activa`
+              : `Store "${seller.storeName}" is now live`
+          );
         }}
       />
 

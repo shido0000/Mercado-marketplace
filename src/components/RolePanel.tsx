@@ -29,6 +29,7 @@ interface Props {
   currency: Currency;
   rates: ExchangeRates;
   onRequireAuth: () => void;
+  onOpenSellerOnboarding: () => void;
   onRatesUpdated: (r: ExchangeRates) => void;
   onCatalogChanged: () => void;
 }
@@ -40,6 +41,7 @@ export function RolePanel({
   currency,
   rates,
   onRequireAuth,
+  onOpenSellerOnboarding,
   onRatesUpdated,
   onCatalogChanged,
 }: Props) {
@@ -272,6 +274,28 @@ export function RolePanel({
       {notice && (
         <div role="status" aria-live="polite" className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">
           {notice}
+        </div>
+      )}
+
+      {!user.sellerId && (
+        <div className="mt-6 rounded-xl bg-white border border-slate-200 p-5 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="font-display text-base font-semibold text-slate-900">
+              {locale === 'es' ? '¿Quieres vender tus productos o servicios?' : 'Want to sell your products or services?'}
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-600">
+              {locale === 'es'
+                ? 'Crea tu tienda en 3 pasos, configura tu método de cobro y empieza a publicar hoy.'
+                : 'Set up your store in 3 steps, configure payouts, and start listing today.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenSellerOnboarding}
+            className="rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-800 whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            {locale === 'es' ? 'Crear mi tienda' : 'Create my store'}
+          </button>
         </div>
       )}
 

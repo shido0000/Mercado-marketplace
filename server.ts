@@ -1,4 +1,5 @@
 import express, { type Request, type Response, type NextFunction } from 'express';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
@@ -33,6 +34,13 @@ app.use((_req, res, next) => {
 });
 
 const store = createInitialStore();
+let adminClaimed = false;
+
+function matchesEnvAdminPasscode(input: string, envPasscode: string): boolean {
+  const a = createHash('sha256').update(input).digest();
+  const b = createHash('sha256').update(envPasscode).digest();
+  return timingSafeEqual(a, b);
+}
 
 function publicUser(u: StoredUser): UserPublic {
   return {
@@ -186,7 +194,14 @@ app.post('/api/v1/auth/login', (req, res) => {
     return sendError(res, 429, 'RATE_LIMITED', `Demasiados intentos fallidos. Intenta de nuevo en ${limit.retryAfterSec}s.`);
   }
   const user = store.users.find((u) => u.email.toLowerCase() === email);
-  if (!user || !verifyPassword(parsed.data.password, user.passwordHash)) {
+  const envAdminPass = process.env.ADMIN_INITIAL_PASSWORD?.trim();
+  const isEnvAdminMatch = Boolean(
+    user &&
+      user.id === 'u-admin' &&
+      envAdminPass &&
+      matchesEnvAdminPasscode(parsed.data.password, envAdminPass)
+  );
+  if (!user || (!isEnvAdminMatch && !verifyPassword(parsed.data.password, user.passwordHash))) {
     const count = recordFailedLogin(limitKey);
     addAudit(null, 'auth.login_failed', 'user', email, { count });
     return sendError(res, 401, 'INVALID_CREDENTIALS', 'Correo o contraseña incorrectos.');
@@ -199,6 +214,42 @@ app.post('/api/v1/auth/login', (req, res) => {
   const token = signSessionToken(pub.id, pub.roles);
   addAudit(pub, 'auth.login', 'user', pub.id);
   return res.json({ token, user: pub });
+});
+
+app.get('/api/v1/auth/admin-status', (_req, res) => {
+  const envConfigured = Boolean(process.env.ADMIN_INITIAL_PASSWORD?.trim());
+  return res.json({
+    adminEmail: 'admin@mercado.cu',
+    claimed: adminClaimed,
+    envConfigured,
+    demoAuthEnabled: process.env.NODE_ENV !== 'production' || process.env.ALLOW_DEMO_AUTH === 'true',
+  });
+});
+
+const adminClaimSchema = z.object({
+  password: z.string().min(8).max(120),
+});
+
+app.post('/api/v1/auth/admin-claim', (req, res) => {
+  if (process.env.ADMIN_INITIAL_PASSWORD?.trim()) {
+    return sendError(res, 409, 'ADMIN_ENV_CONFIGURED', 'La contraseña de administrador ya está configurada en las variables del servidor.');
+  }
+  if (adminClaimed) {
+    return sendError(res, 409, 'ADMIN_ALREADY_CLAIMED', 'La cuenta de administrador ya fue activada. Inicia sesión con tu contraseña.');
+  }
+  const parsed = adminClaimSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return sendError(res, 400, 'VALIDATION_ERROR', 'La contraseña de administrador debe tener al menos 8 caracteres.');
+  }
+  const admin = store.users.find((u) => u.id === 'u-admin');
+  if (!admin) return sendError(res, 404, 'NOT_FOUND', 'Cuenta de administrador no encontrada.');
+
+  admin.passwordHash = hashPassword(parsed.data.password);
+  adminClaimed = true;
+  const pub = publicUser(admin);
+  const token = signSessionToken(pub.id, pub.roles);
+  addAudit(pub, 'auth.admin_claimed', 'user', pub.id);
+  return res.status(201).json({ token, user: pub });
 });
 
 // Sandbox quick role switch (non-production preview convenience)
@@ -893,7 +944,82 @@ app.patch('/api/v1/disputes/:id/resolve', requireRole(['support', 'moderator', '
   return res.json({ dispute: disp });
 });
 
-// ---------- SELLER PANEL ----------
+// ---------- SELLER ONBOARDING & PANEL ----------
+const sellerApplySchema = z.object({
+  storeName: z.string().min(3).max(80),
+  city: z.string().min(2).max(60),
+  country: z.enum(['CU', 'US', 'ES']).default('CU'),
+  description: z.string().min(10).max(500),
+  returnsPolicy: z.string().min(5).max(400),
+  shippingPolicy: z.string().min(5).max(400),
+  planCode: z.enum(['starter', 'pro']).default('starter'),
+  acceptsCod: z.boolean().default(true),
+  idDocumentRef: z.string().min(4).max(60),
+  payoutMethodType: z.enum(['bank_transfer', 'zelle', 'paypal']),
+  payoutDetails: z.string().min(4).max(160),
+});
+
+app.post('/api/v1/seller/apply', requireAuth, (req: AuthedRequest, res) => {
+  const parsed = sellerApplySchema.safeParse(req.body);
+  if (!parsed.success) {
+    return sendError(res, 400, 'VALIDATION_ERROR', 'Revisa los datos de tu tienda.', parsed.error.flatten());
+  }
+  const userRecord = store.users.find((u) => u.id === req.user!.id);
+  if (!userRecord) return sendError(res, 404, 'NOT_FOUND', 'Usuario no encontrado.');
+
+  const existingSeller = store.sellers.find((s) => s.userId === userRecord.id);
+  if (existingSeller) {
+    return sendError(res, 409, 'SELLER_EXISTS', 'Ya tienes una tienda registrada en esta cuenta.');
+  }
+
+  const baseSlug = sanitizeText(parsed.data.storeName)
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+  const slug = `${baseSlug || 'tienda'}-${Math.floor(100 + Math.random() * 899)}`;
+  const sellerId = `s-${Date.now()}`;
+
+  const newSeller = {
+    id: sellerId,
+    userId: userRecord.id,
+    storeName: sanitizeText(parsed.data.storeName),
+    slug,
+    description: sanitizeText(parsed.data.description),
+    city: sanitizeText(parsed.data.city),
+    country: parsed.data.country,
+    status: 'active' as const,
+    commissionRate: parsed.data.planCode === 'pro' ? 0.08 : 0.1,
+    planCode: parsed.data.planCode,
+    ratingAvg: 5.0,
+    ratingCount: 0,
+    acceptsCod: parsed.data.acceptsCod,
+    verified: true,
+    responseTimeMin: 15,
+    returnsPolicy: sanitizeText(parsed.data.returnsPolicy),
+    shippingPolicy: sanitizeText(parsed.data.shippingPolicy),
+  };
+
+  store.sellers.unshift(newSeller);
+  if (!userRecord.roles.includes('seller')) {
+    userRecord.roles = [...userRecord.roles, 'seller'];
+  }
+  userRecord.sellerId = sellerId;
+
+  const pub = publicUser(userRecord);
+  const token = signSessionToken(pub.id, pub.roles);
+  addAudit(pub, 'seller.created', 'seller', sellerId, {
+    storeName: newSeller.storeName,
+    plan: newSeller.planCode,
+    payoutMethod: parsed.data.payoutMethodType,
+    idDocumentRef: sanitizeText(parsed.data.idDocumentRef),
+  });
+  addNotification(pub.id, 'seller_approved', `¡Tu tienda "${newSeller.storeName}" está activa!`, 'Ya puedes publicar productos y servicios desde el Panel de Vendedor.');
+
+  return res.status(201).json({ seller: newSeller, user: pub, token });
+});
+
 app.get('/api/v1/seller/dashboard', requireRole(['seller', 'admin']), (req: AuthedRequest, res) => {
   const sellerId = req.user!.sellerId || 's-1';
   const seller = store.sellers.find((s) => s.id === sellerId) || store.sellers[0];
