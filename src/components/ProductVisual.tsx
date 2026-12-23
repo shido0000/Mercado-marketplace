@@ -12,7 +12,7 @@ export function ProductVisual({ product, className = 'aspect-[4/3]' }: Props) {
 
   if (product.imageUrl && !failed) {
     return (
-      <div className={`relative w-full overflow-hidden bg-slate-100 ${className}`}>
+      <div className={`relative w-full overflow-hidden bg-slate-100 dark:bg-slate-800 ${className}`}>
         <img
           src={product.imageUrl}
           alt={product.title}
@@ -38,18 +38,18 @@ export function ProductVisual({ product, className = 'aspect-[4/3]' }: Props) {
 
   return (
     <div
-      className={`relative flex w-full flex-col justify-between overflow-hidden bg-slate-100 p-5 text-slate-800 ${className}`}
+      className={`relative flex w-full flex-col justify-between overflow-hidden bg-slate-100 dark:bg-slate-800/90 p-5 text-slate-800 dark:text-slate-200 ${className}`}
     >
-      <div className="flex items-center justify-between text-[11px] font-mono text-slate-500 tabular-nums">
+      <div className="flex items-center justify-between text-[11px] font-mono text-slate-500 dark:text-slate-400 tabular-nums">
         <span>{product.sku}</span>
         <span>{product.type === 'digital' ? 'Digital' : product.type === 'service' ? 'Servicio' : 'Físico'}</span>
       </div>
       <div className="flex items-center justify-center py-4">
-        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-700">
+        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 shadow-xs">
           <Icon className="h-5 w-5" strokeWidth={1.75} />
         </div>
       </div>
-      <div className="h-px w-full bg-slate-200" />
+      <div className="h-px w-full bg-slate-200 dark:bg-slate-700" />
     </div>
   );
 }

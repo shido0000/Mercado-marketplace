@@ -112,14 +112,14 @@ export function AuthModal({ open, locale, onClose, onSuccess }: Props) {
   const needsAdminClaim = Boolean(adminStatus && !adminStatus.claimed && !adminStatus.envConfigured);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
       <div
         role="dialog"
         aria-modal="true"
-        className="w-full max-w-md rounded-xl bg-white border border-slate-200 p-6 shadow-xl max-h-[92vh] overflow-y-auto"
+        className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-2xl max-h-[92vh] overflow-y-auto"
       >
         <div className="flex items-center justify-between">
-          <h2 className="font-display text-lg font-semibold text-slate-900">
+          <h2 className="font-display text-lg font-semibold text-slate-900 dark:text-white">
             {mode === 'login'
               ? locale === 'es' ? 'Iniciar sesión en Mercado' : 'Sign in to Mercado'
               : mode === 'register'
@@ -130,31 +130,31 @@ export function AuthModal({ open, locale, onClose, onSuccess }: Props) {
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
+            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="mt-4 flex gap-1 rounded-lg bg-slate-100 p-1">
+        <div className="mt-4 flex gap-1 rounded-lg bg-slate-100 dark:bg-slate-800 p-1">
           <button
             type="button"
             onClick={() => { setMode('login'); setError(''); }}
-            className={`flex-1 rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${mode === 'login' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+            className={`flex-1 rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${mode === 'login' ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'}`}
           >
             {locale === 'es' ? 'Entrar' : 'Sign in'}
           </button>
           <button
             type="button"
             onClick={() => { setMode('register'); setError(''); }}
-            className={`flex-1 rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${mode === 'register' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+            className={`flex-1 rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${mode === 'register' ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'}`}
           >
             {locale === 'es' ? 'Registrarse' : 'Register'}
           </button>
           <button
             type="button"
             onClick={() => { setMode('admin'); setError(''); }}
-            className={`flex-1 rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${mode === 'admin' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+            className={`flex-1 rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${mode === 'admin' ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'}`}
           >
             Admin
           </button>
@@ -162,12 +162,12 @@ export function AuthModal({ open, locale, onClose, onSuccess }: Props) {
 
         {mode === 'admin' ? (
           <form onSubmit={handleAdminAction} className="mt-4 space-y-3.5">
-            <div className="rounded-lg bg-slate-50 border border-slate-200 p-3.5 text-xs text-slate-700 space-y-1">
-              <div className="flex items-center gap-1.5 font-semibold text-slate-900">
-                <ShieldCheck className="h-4 w-4 text-blue-700" />
+            <div className="rounded-lg bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 p-3.5 text-xs text-slate-700 dark:text-slate-300 space-y-1">
+              <div className="flex items-center gap-1.5 font-semibold text-slate-900 dark:text-white">
+                <ShieldCheck className="h-4 w-4 text-blue-600 dark:text-blue-400" />
                 <span>{adminStatus?.adminEmail || 'admin@mercado.cu'}</span>
               </div>
-              <p className="text-slate-600 leading-relaxed">
+              <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
                 {needsAdminClaim
                   ? locale === 'es'
                     ? 'Primer acceso: define la contraseña inicial del administrador para activar la cuenta (mínimo 8 caracteres).'
@@ -183,7 +183,7 @@ export function AuthModal({ open, locale, onClose, onSuccess }: Props) {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                 {needsAdminClaim
                   ? locale === 'es' ? 'Nueva contraseña de Administrador *' : 'New Admin password *'
                   : locale === 'es' ? 'Contraseña de Administrador *' : 'Admin password *'}
@@ -195,12 +195,12 @@ export function AuthModal({ open, locale, onClose, onSuccess }: Props) {
                 value={adminPassword}
                 onChange={(e) => setAdminPassword(e.target.value)}
                 placeholder="Mínimo 8 caracteres"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-blue-700 focus:outline-none"
+                className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-blue-600 focus:outline-none"
               />
             </div>
 
             {error && (
-              <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+              <p role="alert" className="rounded-lg border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/50 px-3 py-2 text-xs text-red-700 dark:text-red-300">
                 {error}
               </p>
             )}
@@ -208,7 +208,7 @@ export function AuthModal({ open, locale, onClose, onSuccess }: Props) {
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
+              className="w-full rounded-lg bg-slate-900 dark:bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 dark:hover:bg-blue-700 disabled:opacity-50 cursor-pointer"
             >
               {loading
                 ? locale === 'es' ? 'Verificando…' : 'Checking…'
@@ -222,7 +222,7 @@ export function AuthModal({ open, locale, onClose, onSuccess }: Props) {
             {mode === 'register' && (
               <>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                     {locale === 'es' ? 'Nombre completo' : 'Full name'}
                   </label>
                   <input
@@ -230,17 +230,17 @@ export function AuthModal({ open, locale, onClose, onSuccess }: Props) {
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-blue-700 focus:outline-none"
+                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-blue-600 focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                     {locale === 'es' ? 'País' : 'Country'}
                   </label>
                   <select
                     value={country}
                     onChange={(e) => setCountry(e.target.value as 'CU' | 'US' | 'ES')}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-blue-700 focus:outline-none"
+                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-blue-600 focus:outline-none"
                   >
                     <option value="CU">Cuba (CU)</option>
                     <option value="US">United States (US)</option>
@@ -251,7 +251,7 @@ export function AuthModal({ open, locale, onClose, onSuccess }: Props) {
             )}
 
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                 {locale === 'es' ? 'Correo electrónico' : 'Email'}
               </label>
               <input
@@ -260,12 +260,12 @@ export function AuthModal({ open, locale, onClose, onSuccess }: Props) {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="tu@correo.cu"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-blue-700 focus:outline-none"
+                className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-blue-600 focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                 {locale === 'es' ? 'Contraseña' : 'Password'}
               </label>
               <input
@@ -274,12 +274,12 @@ export function AuthModal({ open, locale, onClose, onSuccess }: Props) {
                 minLength={mode === 'register' ? 8 : 1}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-blue-700 focus:outline-none"
+                className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-blue-600 focus:outline-none"
               />
             </div>
 
             {error && (
-              <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+              <p role="alert" className="rounded-lg border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/50 px-3 py-2 text-xs text-red-700 dark:text-red-300">
                 {error}
               </p>
             )}
@@ -287,7 +287,7 @@ export function AuthModal({ open, locale, onClose, onSuccess }: Props) {
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50 cursor-pointer"
+              className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50 cursor-pointer"
             >
               {loading
                 ? locale === 'es' ? 'Verificando…' : 'Checking…'
@@ -299,8 +299,8 @@ export function AuthModal({ open, locale, onClose, onSuccess }: Props) {
         )}
 
         {adminStatus?.demoAuthEnabled && (
-          <div className="mt-5 pt-4 border-t border-slate-200">
-            <p className="text-xs font-medium text-slate-500 mb-2.5">
+          <div className="mt-5 pt-4 border-t border-slate-200 dark:border-slate-800">
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-2.5">
               {locale === 'es' ? 'Acceso rápido por rol (entorno dev)' : 'Quick role access (dev)'}
             </p>
             <div className="grid grid-cols-1 gap-1.5">
@@ -310,12 +310,12 @@ export function AuthModal({ open, locale, onClose, onSuccess }: Props) {
                   type="button"
                   disabled={loading}
                   onClick={() => handleDemoRole(item.role)}
-                  className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-left hover:bg-slate-50 transition-colors cursor-pointer"
+                  className="flex items-center justify-between rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-left hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                 >
-                  <span className="text-xs font-medium text-slate-900">
+                  <span className="text-xs font-medium text-slate-900 dark:text-white">
                     {locale === 'es' ? item.labelEs : item.labelEn}
                   </span>
-                  <span className="text-[11px] text-slate-500 truncate ml-2">{item.descEs}</span>
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate ml-2">{item.descEs}</span>
                 </button>
               ))}
             </div>

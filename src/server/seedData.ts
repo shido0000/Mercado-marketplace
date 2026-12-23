@@ -179,6 +179,7 @@ export function createInitialStore(): MercadoStore {
       descriptionEn: 'Long-life LiFePO4 battery station with 110V AC output, dual USB-C PD ports, and 100W foldable solar panel.',
       price: 385,
       currency: 'USD',
+      prices: { USD: 385, CUP: 125000, EUR: 355 },
       stock: 14,
       sku: 'SOL-600-KIT',
       condition: 'new',
@@ -190,8 +191,8 @@ export function createInitialStore(): MercadoStore {
       ratingCount: 42,
       featured: true,
       variants: [
-        { id: 'v-1a', name: 'Kit 600W + Panel 100W', sku: 'SOL-600-100', price: 385, stock: 9 },
-        { id: 'v-1b', name: 'Solo Estación 600W', sku: 'SOL-600-ONLY', price: 295, stock: 5 },
+        { id: 'v-1a', name: 'Kit 600W + Panel 100W', sku: 'SOL-600-100', price: 385, prices: { USD: 385, CUP: 125000, EUR: 355 }, stock: 9 },
+        { id: 'v-1b', name: 'Solo Estación 600W', sku: 'SOL-600-ONLY', price: 295, prices: { USD: 295, CUP: 96000, EUR: 272 }, stock: 5 },
       ],
       createdAt: '2026-11-01T10:00:00Z',
     },
@@ -207,6 +208,7 @@ export function createInitialStore(): MercadoStore {
       descriptionEn: 'High-altitude harvest freshly roasted weekly in Santiago de Cuba. Rich notes of dark cocoa and roasted caramel.',
       price: 24,
       currency: 'USD',
+      prices: { USD: 24, CUP: 7800, EUR: 22 },
       stock: 48,
       sku: 'CAF-SM-1KG',
       condition: 'handmade',
@@ -218,8 +220,8 @@ export function createInitialStore(): MercadoStore {
       ratingCount: 63,
       featured: true,
       variants: [
-        { id: 'v-2a', name: 'Grano entero · 1kg', sku: 'CAF-SM-G', price: 24, stock: 30 },
-        { id: 'v-2b', name: 'Molido espresso · 1kg', sku: 'CAF-SM-M', price: 25, stock: 18 },
+        { id: 'v-2a', name: 'Grano entero · 1kg', sku: 'CAF-SM-G', price: 24, prices: { USD: 24, CUP: 7800, EUR: 22 }, stock: 30 },
+        { id: 'v-2b', name: 'Molido espresso · 1kg', sku: 'CAF-SM-M', price: 25, prices: { USD: 25, CUP: 8100, EUR: 23 }, stock: 18 },
       ],
       createdAt: '2026-11-04T09:00:00Z',
     },
@@ -235,6 +237,7 @@ export function createInitialStore(): MercadoStore {
       descriptionEn: 'Dual-SIM unlocked smartphone compatible with all 4G/LTE bands, paired with a fast-charging USB-C powerbank.',
       price: 249,
       currency: 'USD',
+      prices: { USD: 249, CUP: 82000, EUR: 230 },
       stock: 11,
       sku: 'TEC-PH-HUB',
       condition: 'new',
@@ -246,8 +249,8 @@ export function createInitialStore(): MercadoStore {
       ratingCount: 29,
       featured: true,
       variants: [
-        { id: 'v-3a', name: '128GB Negro Mate', sku: 'TEC-PH-128', price: 249, stock: 7 },
-        { id: 'v-3b', name: '256GB Negro Mate', sku: 'TEC-PH-256', price: 289, stock: 4 },
+        { id: 'v-3a', name: '128GB Negro Mate', sku: 'TEC-PH-128', price: 249, prices: { USD: 249, CUP: 82000, EUR: 230 }, stock: 7 },
+        { id: 'v-3b', name: '256GB Negro Mate', sku: 'TEC-PH-256', price: 289, prices: { USD: 289, CUP: 95000, EUR: 268 }, stock: 4 },
       ],
       createdAt: '2026-11-06T12:00:00Z',
     },
@@ -263,6 +266,7 @@ export function createInitialStore(): MercadoStore {
       descriptionEn: 'Handcrafted in Old Havana from vegetable-tanned full-grain leather with antique brass buckles.',
       price: 78,
       currency: 'USD',
+      prices: { USD: 78, CUP: 25000, EUR: 72 },
       stock: 7,
       sku: 'MOD-CU-004',
       condition: 'handmade',
@@ -274,8 +278,8 @@ export function createInitialStore(): MercadoStore {
       ratingCount: 19,
       featured: true,
       variants: [
-        { id: 'v-4a', name: 'Coñac Clásico', sku: 'MOD-CU-CN', price: 78, stock: 5 },
-        { id: 'v-4b', name: 'Tabaco Oscuro', sku: 'MOD-CU-TB', price: 82, stock: 2 },
+        { id: 'v-4a', name: 'Coñac Clásico', sku: 'MOD-CU-CN', price: 78, prices: { USD: 78, CUP: 25000, EUR: 72 }, stock: 5 },
+        { id: 'v-4b', name: 'Tabaco Oscuro', sku: 'MOD-CU-TB', price: 82, prices: { USD: 82, CUP: 26500, EUR: 76 }, stock: 2 },
       ],
       createdAt: '2026-11-08T15:00:00Z',
     },
@@ -291,6 +295,7 @@ export function createInitialStore(): MercadoStore {
       descriptionEn: 'Compact wall-mounted residential backup unit with 10ms auto-switchover and surge protection.',
       price: 890,
       currency: 'USD',
+      prices: { USD: 890, CUP: 290000, EUR: 820 },
       stock: 4,
       sku: 'INV-3500-PRO',
       condition: 'new',
@@ -301,7 +306,7 @@ export function createInitialStore(): MercadoStore {
       ratingAvg: 4.9,
       ratingCount: 17,
       featured: true,
-      variants: [{ id: 'v-5a', name: '3.5kW · 5.1kWh', sku: 'INV-3500-5', price: 890, stock: 4 }],
+      variants: [{ id: 'v-5a', name: '3.5kW · 5.1kWh', sku: 'INV-3500-5', price: 890, prices: { USD: 890, CUP: 290000, EUR: 820 }, stock: 4 }],
       createdAt: '2026-11-10T11:00:00Z',
     },
     {
@@ -316,6 +321,7 @@ export function createInitialStore(): MercadoStore {
       descriptionEn: 'Automated offline-ready spreadsheets and PDF guides for daily cash ledger, inventory tracking, and margin math.',
       price: 18,
       currency: 'USD',
+      prices: { USD: 18, CUP: 5800, EUR: 17 },
       stock: 999,
       sku: 'DIG-ACC-01',
       condition: 'new',
@@ -325,7 +331,7 @@ export function createInitialStore(): MercadoStore {
       ratingAvg: 4.8,
       ratingCount: 34,
       featured: true,
-      variants: [{ id: 'v-6a', name: 'Descarga inmediata', sku: 'DIG-ACC-DL', price: 18, stock: 999 }],
+      variants: [{ id: 'v-6a', name: 'Descarga inmediata', sku: 'DIG-ACC-DL', price: 18, prices: { USD: 18, CUP: 5800, EUR: 17 }, stock: 999 }],
       createdAt: '2026-11-11T08:00:00Z',
     },
   ];
@@ -355,6 +361,11 @@ export function createInitialStore(): MercadoStore {
     const seller = sellers[(i - 1) % sellers.length];
     const price = tmpl.p + ((i % 4) * 3);
     const suffix = i > 21 ? ` · Edición ${Math.ceil((i - 6) / extraTitles.length)}` : '';
+    const sellerPrices = {
+      USD: price,
+      CUP: Math.round(price * (310 + (i % 5) * 10) / 100) * 100,
+      EUR: Number((price * 0.92).toFixed(2)),
+    };
     products.push({
       id: `p-${i}`,
       sellerId: seller.id,
@@ -367,6 +378,7 @@ export function createInitialStore(): MercadoStore {
       descriptionEn: `Listed and verified by ${seller.storeName} (${seller.city}). Includes 7-day escrow buyer protection and direct chat support.`,
       price,
       currency: 'USD',
+      prices: sellerPrices,
       stock: tmpl.type === 'digital' ? 999 : 4 + (i % 20),
       sku: `MRC-${String(i).padStart(4, '0')}`,
       condition: i % 5 === 0 ? 'handmade' : 'new',
@@ -377,7 +389,7 @@ export function createInitialStore(): MercadoStore {
       ratingAvg: Number((4.4 + (i % 6) * 0.1).toFixed(1)),
       ratingCount: 6 + (i % 35),
       featured: false,
-      variants: [{ id: `v-${i}-a`, name: 'Estándar', sku: `MRC-${String(i).padStart(4, '0')}-A`, price, stock: tmpl.type === 'digital' ? 999 : 4 + (i % 20) }],
+      variants: [{ id: `v-${i}-a`, name: 'Estándar', sku: `MRC-${String(i).padStart(4, '0')}-A`, price, prices: sellerPrices, stock: tmpl.type === 'digital' ? 999 : 4 + (i % 20) }],
       durationMinutes: tmpl.type === 'service' ? 90 : undefined,
       serviceLocation: tmpl.type === 'service' ? seller.city : undefined,
       createdAt: new Date(Date.now() - i * 86400_000).toISOString(),

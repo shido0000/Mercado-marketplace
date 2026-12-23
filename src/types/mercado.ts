@@ -103,6 +103,7 @@ export interface ProductVariant {
   name: string;
   sku: string;
   price: number;
+  prices?: Partial<Record<Currency, number>>;
   stock: number;
 }
 
@@ -118,6 +119,7 @@ export interface Product {
   descriptionEn: string;
   price: number;
   currency: Currency;
+  prices: Partial<Record<Currency, number>>;
   stock: number;
   sku: string;
   condition: 'new' | 'refurbished' | 'handmade';
@@ -152,6 +154,7 @@ export interface CartItem {
   variantId?: string;
   qty: number;
   priceSnapshot: number;
+  pricesSnapshot?: Partial<Record<Currency, number>>;
   titleSnapshot: string;
   sellerId: string;
   sellerName: string;

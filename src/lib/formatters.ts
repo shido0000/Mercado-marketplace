@@ -1,21 +1,42 @@
-import type { Currency, ExchangeRates, PaymentMethod } from '../types/mercado';
+import type { Currency, ExchangeRates, PaymentMethod, Product, ProductVariant } from '../types/mercado';
 
-export function convertPrice(amountUsd: number, currency: Currency, rates: ExchangeRates): number {
-  if (currency === 'CUP') return Math.round(amountUsd * rates.USD_CUP);
-  if (currency === 'EUR') return Number((amountUsd * rates.USD_EUR).toFixed(2));
-  return Number(amountUsd.toFixed(2));
+export function formatCurrencyAmount(amount: number, currency: Currency): string {
+  if (currency === 'CUP') return `${Math.round(amount).toLocaleString('es-CU')} CUP`;
+  if (currency === 'EUR') return `€${amount.toFixed(2)}`;
+  return `$${amount.toFixed(2)} USD`;
 }
 
-export function formatMoney(amountUsd: number, currency: Currency, rates: ExchangeRates): string {
-  const val = convertPrice(amountUsd, currency, rates);
-  if (currency === 'CUP') return `${val.toLocaleString('es-CU')} CUP`;
-  if (currency === 'EUR') return `€${val.toFixed(2)}`;
-  return `$${val.toFixed(2)}`;
+export function resolveSellerPrice(
+  prices: Partial<Record<Currency, number>> | undefined,
+  fallbackAmount: number,
+  fallbackCurrency: Currency,
+  requestedCurrency: Currency
+): { amount: number; currency: Currency; isExplicit: boolean } {
+  if (prices && typeof prices[requestedCurrency] === 'number' && prices[requestedCurrency]! > 0) {
+    return { amount: prices[requestedCurrency]!, currency: requestedCurrency, isExplicit: true };
+  }
+  const order: Currency[] = ['USD', 'CUP', 'EUR'];
+  for (const c of order) {
+    if (prices && typeof prices[c] === 'number' && prices[c]! > 0) {
+      return { amount: prices[c]!, currency: c, isExplicit: false };
+    }
+  }
+  return { amount: fallbackAmount, currency: fallbackCurrency, isExplicit: fallbackCurrency === requestedCurrency };
 }
 
-export function formatDualPrice(amountUsd: number, rates: ExchangeRates): string {
-  const cup = Math.round(amountUsd * rates.USD_CUP).toLocaleString('es-CU');
-  return `${cup} CUP`;
+export function getProductDisplayPrice(
+  product: Pick<Product, 'price' | 'currency' | 'prices'>,
+  requestedCurrency: Currency,
+  variant?: Pick<ProductVariant, 'price' | 'prices'>
+): { amount: number; currency: Currency; isExplicit: boolean } {
+  const prices = variant?.prices && Object.keys(variant.prices).length > 0 ? variant.prices : product.prices;
+  const fallback = variant ? variant.price : product.price;
+  return resolveSellerPrice(prices, fallback, product.currency, requestedCurrency);
+}
+
+// Used for order summaries & totals already stored in their currency
+export function formatMoney(amount: number, currency: Currency, _rates?: ExchangeRates): string {
+  return formatCurrencyAmount(amount, currency);
 }
 
 export function formatDateShort(iso: string, locale: 'es' | 'en'): string {
@@ -57,6 +78,8 @@ export function statusLabel(status: string, locale: 'es' | 'en'): string {
     rejected: { es: 'Rechazado', en: 'Rejected' },
     cancelled: { es: 'Cancelado', en: 'Cancelled' },
     disputed: { es: 'En disputa', en: 'Disputed' },
+    active: { es: 'Activo', en: 'Active' },
+    paused: { es: 'Pausado', en: 'Paused' },
     open: { es: 'Abierta', en: 'Open' },
     resolved_buyer: { es: 'Favor comprador', en: 'Buyer refunded' },
     resolved_seller: { es: 'Favor vendedor', en: 'Released to seller' },
@@ -69,14 +92,14 @@ export function statusLabel(status: string, locale: 'es' | 'en'): string {
 }
 
 export function statusTone(status: string): string {
-  if (['completed', 'delivered', 'confirmed', 'approved', 'paid', 'resolved_seller'].includes(status)) {
-    return 'text-emerald-700';
+  if (['completed', 'delivered', 'confirmed', 'approved', 'paid', 'resolved_seller', 'active'].includes(status)) {
+    return 'text-emerald-700 dark:text-emerald-400';
   }
-  if (['pending_review', 'pending_cod', 'preparing', 'processing', 'in_transit', 'out_for_delivery', 'assigned', 'open'].includes(status)) {
-    return 'text-amber-700';
+  if (['pending_review', 'pending_cod', 'preparing', 'processing', 'in_transit', 'out_for_delivery', 'assigned', 'open', 'paused'].includes(status)) {
+    return 'text-amber-700 dark:text-amber-400';
   }
   if (['rejected', 'cancelled', 'disputed', 'failed'].includes(status)) {
-    return 'text-red-700';
+    return 'text-red-700 dark:text-red-400';
   }
-  return 'text-slate-600';
+  return 'text-slate-600 dark:text-slate-400';
 }

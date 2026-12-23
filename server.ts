@@ -326,12 +326,15 @@ app.get('/api/v1/products', (req, res) => {
     });
   }
 
+  const reqCurrency = (['USD', 'CUP', 'EUR'].includes(String(req.query.currency)) ? String(req.query.currency) : 'USD') as 'USD' | 'CUP' | 'EUR';
+  const sortPriceFor = (p: (typeof list)[0]) => p.prices?.[reqCurrency] ?? p.price;
+
   switch (sort) {
     case 'price_asc':
-      list.sort((a, b) => a.price - b.price);
+      list.sort((a, b) => sortPriceFor(a) - sortPriceFor(b));
       break;
     case 'price_desc':
-      list.sort((a, b) => b.price - a.price);
+      list.sort((a, b) => sortPriceFor(b) - sortPriceFor(a));
       break;
     case 'rating':
       list.sort((a, b) => b.ratingAvg - a.ratingAvg);
@@ -406,11 +409,38 @@ const checkoutItemSchema = z.object({
 
 const quoteSchema = z.object({
   items: z.array(checkoutItemSchema).min(1),
+  currency: z.enum(['USD', 'CUP', 'EUR']).default('USD'),
   couponCode: z.string().max(32).optional(),
   shippingMethodId: z.string().optional(),
 });
 
-function computeMultiVendorQuote(items: z.infer<typeof checkoutItemSchema>[], shippingMethodId?: string, couponCode?: string) {
+function resolveExplicitPrice(
+  prices: Partial<Record<'USD' | 'CUP' | 'EUR', number>> | undefined,
+  fallback: number,
+  currency: 'USD' | 'CUP' | 'EUR',
+  fallbackCurrency: 'USD' | 'CUP' | 'EUR' = 'USD'
+): number {
+  if (prices && typeof prices[currency] === 'number' && prices[currency]! > 0) {
+    return prices[currency]!;
+  }
+  // If seller only defined another currency, normalize via fallbackCurrency first so CUP isn't treated as USD
+  const inUsd =
+    fallbackCurrency === 'USD'
+      ? fallback
+      : fallbackCurrency === 'CUP'
+        ? fallback / store.exchangeRates.USD_CUP
+        : fallback * store.exchangeRates.EUR_USD;
+  if (currency === 'CUP') return Math.round(inUsd * store.exchangeRates.USD_CUP);
+  if (currency === 'EUR') return Number((inUsd * store.exchangeRates.USD_EUR).toFixed(2));
+  return Number(inUsd.toFixed(2));
+}
+
+function computeMultiVendorQuote(
+  items: z.infer<typeof checkoutItemSchema>[],
+  shippingMethodId?: string,
+  couponCode?: string,
+  currency: 'USD' | 'CUP' | 'EUR' = 'USD'
+) {
   const method = store.shippingMethods.find((m) => m.id === shippingMethodId) || store.shippingMethods[0];
   const groups = new Map<string, { sellerId: string; sellerName: string; commissionRate: number; items: Array<{ product: typeof store.products[0]; variantId?: string; qty: number; unitPrice: number; total: number }>; subtotal: number }>();
 
@@ -422,7 +452,12 @@ function computeMultiVendorQuote(items: z.infer<typeof checkoutItemSchema>[], sh
       throw new Error(`Stock insuficiente para "${product.title}" (disponibles: ${product.stock}).`);
     }
     const variant = item.variantId ? product.variants.find((v) => v.id === item.variantId) : undefined;
-    const unitPrice = variant ? variant.price : product.price;
+    const unitPrice = resolveExplicitPrice(
+      variant?.prices ?? product.prices,
+      variant ? variant.price : product.price,
+      currency,
+      product.currency
+    );
     const lineTotal = Number((unitPrice * item.qty).toFixed(2));
     subtotal += lineTotal;
 
@@ -439,8 +474,8 @@ function computeMultiVendorQuote(items: z.infer<typeof checkoutItemSchema>[], sh
     g.subtotal = Number((g.subtotal + lineTotal).toFixed(2));
   }
 
-  let shippingTotal = method ? method.price * groups.size : 0;
-  // Digital-only orders have zero shipping
+  const baseShipPrice = method ? resolveExplicitPrice(undefined, method.price, currency) : 0;
+  let shippingTotal = baseShipPrice * groups.size;
   const allDigital = Array.from(groups.values()).every((g) => g.items.every((it) => it.product.type === 'digital'));
   if (allDigital) shippingTotal = 0;
 
@@ -449,28 +484,30 @@ function computeMultiVendorQuote(items: z.infer<typeof checkoutItemSchema>[], sh
   if (couponCode?.trim()) {
     const code = couponCode.trim().toUpperCase();
     const coupon = store.coupons.find((c) => c.code === code && c.isActive && c.usedCount < c.maxUses);
-    if (coupon && subtotal >= coupon.minOrder) {
+    const minReq = resolveExplicitPrice(undefined, coupon?.minOrder || 0, currency);
+    if (coupon && subtotal >= minReq) {
       appliedCoupon = coupon.code;
       if (coupon.type === 'percentage') discountTotal = Number(((subtotal * coupon.value) / 100).toFixed(2));
-      if (coupon.type === 'fixed') discountTotal = Math.min(subtotal, coupon.value);
+      if (coupon.type === 'fixed') discountTotal = Math.min(subtotal, resolveExplicitPrice(undefined, coupon.value, currency));
       if (coupon.type === 'free_shipping') shippingTotal = 0;
     }
   }
 
   const total = Number(Math.max(0, subtotal + shippingTotal - discountTotal).toFixed(2));
-  return { groups: Array.from(groups.values()), subtotal: Number(subtotal.toFixed(2)), shippingTotal: Number(shippingTotal.toFixed(2)), discountTotal, total, appliedCoupon, shippingMethod: method };
+  return { groups: Array.from(groups.values()), subtotal: Number(subtotal.toFixed(2)), shippingTotal: Number(shippingTotal.toFixed(2)), discountTotal, total, appliedCoupon, shippingMethod: method, currency };
 }
 
 app.post('/api/v1/checkout/quote', (req, res) => {
   const parsed = quoteSchema.safeParse(req.body);
   if (!parsed.success) return sendError(res, 400, 'VALIDATION_ERROR', 'Carrito inválido.', parsed.error.flatten());
   try {
-    const q = computeMultiVendorQuote(parsed.data.items, parsed.data.shippingMethodId, parsed.data.couponCode);
+    const q = computeMultiVendorQuote(parsed.data.items, parsed.data.shippingMethodId, parsed.data.couponCode, parsed.data.currency);
     return res.json({
       subtotal: q.subtotal,
       shippingTotal: q.shippingTotal,
       discountTotal: q.discountTotal,
       total: q.total,
+      currency: q.currency,
       appliedCoupon: q.appliedCoupon,
       sellerCount: q.groups.length,
       shippingMethod: q.shippingMethod,
@@ -482,6 +519,7 @@ app.post('/api/v1/checkout/quote', (req, res) => {
 
 const createOrderSchema = z.object({
   items: z.array(checkoutItemSchema).min(1),
+  currency: z.enum(['USD', 'CUP', 'EUR']).default('USD'),
   shippingMethodId: z.string(),
   paymentMethod: z.enum(['stripe', 'paypal', 'manual_transfer', 'zelle', 'cod']),
   couponCode: z.string().optional(),
@@ -504,7 +542,7 @@ app.post('/api/v1/checkout/orders', requireAuth, (req: AuthedRequest, res) => {
   if (!parsed.success) return sendError(res, 400, 'VALIDATION_ERROR', 'Verifica los datos del pedido.', parsed.error.flatten());
   const data = parsed.data;
   try {
-    const q = computeMultiVendorQuote(data.items, data.shippingMethodId, data.couponCode);
+    const q = computeMultiVendorQuote(data.items, data.shippingMethodId, data.couponCode, data.currency);
     // Atomic stock reservation
     for (const g of q.groups) {
       for (const it of g.items) {
@@ -541,7 +579,7 @@ app.post('/api/v1/checkout/orders', requireAuth, (req: AuthedRequest, res) => {
         commissionRate: g.commissionRate,
         commissionAmount: commAmount,
         payoutAmount: Number((g.subtotal - commAmount).toFixed(2)),
-        currency: 'USD',
+        currency: data.currency,
         escrowStatus: 'held',
         escrowReleaseAt: new Date(Date.now() + 7 * 86400_000).toISOString(),
         items: g.items.map((it, j) => ({
@@ -578,7 +616,7 @@ app.post('/api/v1/checkout/orders', requireAuth, (req: AuthedRequest, res) => {
       taxTotal: 0,
       discountTotal: q.discountTotal,
       total: q.total,
-      currency: 'USD',
+      currency: data.currency,
       shippingAddress: { ...data.address },
       paymentMethod: data.paymentMethod,
       paymentStatus,
@@ -599,7 +637,7 @@ app.post('/api/v1/checkout/orders', requireAuth, (req: AuthedRequest, res) => {
       provider: isManual ? 'manual' : isCod ? 'cod' : data.paymentMethod,
       providerRef: data.receiptReference ? sanitizeText(data.receiptReference) : `REF-${Math.floor(100000 + Math.random() * 899999)}`,
       amount: q.total,
-      currency: 'USD',
+      currency: data.currency,
       status: paymentStatus,
       receiptReference: data.receiptReference ? sanitizeText(data.receiptReference) : undefined,
       receiptNote: data.receiptNote ? sanitizeText(data.receiptNote) : undefined,
@@ -1057,19 +1095,33 @@ app.get('/api/v1/seller/dashboard', requireRole(['seller', 'admin']), (req: Auth
   });
 });
 
+const sellerProductPricesSchema = z.object({
+  USD: z.number().positive().max(100000).optional(),
+  CUP: z.number().positive().max(50000000).optional(),
+  EUR: z.number().positive().max(100000).optional(),
+});
+
+const sellerProductCreateSchema = z.object({
+  title: z.string().min(3).max(120),
+  categoryId: z.string(),
+  type: z.enum(['physical', 'service', 'digital']),
+  prices: sellerProductPricesSchema,
+  stock: z.number().int().min(0).max(9999),
+  description: z.string().min(10).max(1000),
+});
+
 app.post('/api/v1/seller/products', requireRole(['seller', 'admin']), (req: AuthedRequest, res) => {
-  const schema = z.object({
-    title: z.string().min(3).max(120),
-    categoryId: z.string(),
-    type: z.enum(['physical', 'service', 'digital']),
-    price: z.number().positive().max(50000),
-    stock: z.number().int().min(0).max(9999),
-    description: z.string().min(10).max(1000),
-  });
-  const parsed = schema.safeParse(req.body);
+  const parsed = sellerProductCreateSchema.safeParse(req.body);
   if (!parsed.success) return sendError(res, 400, 'VALIDATION_ERROR', 'Completa todos los campos del producto.', parsed.error.flatten());
+  const { prices } = parsed.data;
+  const primaryCurrency: 'USD' | 'CUP' | 'EUR' = prices.USD ? 'USD' : prices.CUP ? 'CUP' : 'EUR';
+  const primaryPrice = prices[primaryCurrency];
+  if (!primaryPrice || primaryPrice <= 0) {
+    return sendError(res, 400, 'VALIDATION_ERROR', 'Debes definir un precio válido en al menos una moneda (USD, CUP o EUR).');
+  }
   const sellerId = req.user!.sellerId || 's-1';
   const id = `p-${Date.now()}`;
+  const sku = `SKU-${Math.floor(1000 + Math.random() * 8999)}`;
   const product = {
     id,
     sellerId,
@@ -1080,10 +1132,11 @@ app.post('/api/v1/seller/products', requireRole(['seller', 'admin']), (req: Auth
     slug: `prod-${Date.now()}`,
     description: sanitizeText(parsed.data.description),
     descriptionEn: sanitizeText(parsed.data.description),
-    price: parsed.data.price,
-    currency: 'USD' as const,
+    price: primaryPrice,
+    currency: primaryCurrency,
+    prices,
     stock: parsed.data.stock,
-    sku: `SKU-${Math.floor(1000 + Math.random() * 8999)}`,
+    sku,
     condition: 'new' as const,
     accentHue: '#1D4ED8',
     tags: [parsed.data.type, 'nuevo'],
@@ -1091,12 +1144,79 @@ app.post('/api/v1/seller/products', requireRole(['seller', 'admin']), (req: Auth
     ratingAvg: 5,
     ratingCount: 0,
     featured: false,
-    variants: [{ id: `v-${Date.now()}`, name: 'Estándar', sku: `SKU-${Math.floor(1000 + Math.random() * 8999)}`, price: parsed.data.price, stock: parsed.data.stock }],
+    variants: [{ id: `v-${Date.now()}`, name: 'Estándar', sku: `${sku}-A`, price: primaryPrice, prices, stock: parsed.data.stock }],
     createdAt: new Date().toISOString(),
   };
   store.products.unshift(product);
-  addAudit(req.user!, 'product.created', 'product', id, { title: product.title, price: product.price });
+  addAudit(req.user!, 'product.created', 'product', id, { title: product.title, prices });
   return res.status(201).json({ product });
+});
+
+const sellerProductUpdateSchema = z.object({
+  title: z.string().min(3).max(120).optional(),
+  categoryId: z.string().optional(),
+  type: z.enum(['physical', 'service', 'digital']).optional(),
+  prices: sellerProductPricesSchema.optional(),
+  stock: z.number().int().min(0).max(9999).optional(),
+  status: z.enum(['active', 'paused']).optional(),
+  description: z.string().min(10).max(1000).optional(),
+});
+
+app.patch('/api/v1/seller/products/:id', requireRole(['seller', 'admin']), (req: AuthedRequest, res) => {
+  const product = store.products.find((p) => p.id === req.params.id);
+  if (!product) return sendError(res, 404, 'NOT_FOUND', 'Producto no encontrado.');
+  const isAdmin = req.user!.roles.includes('admin');
+  if (!isAdmin && product.sellerId !== req.user!.sellerId) {
+    return sendError(res, 403, 'FORBIDDEN', 'Solo puedes editar productos de tu propia tienda.');
+  }
+  const parsed = sellerProductUpdateSchema.safeParse(req.body);
+  if (!parsed.success) return sendError(res, 400, 'VALIDATION_ERROR', 'Datos inválidos al editar producto.', parsed.error.flatten());
+
+  const d = parsed.data;
+  if (d.title !== undefined) {
+    product.title = sanitizeText(d.title);
+    product.titleEn = sanitizeText(d.title);
+  }
+  if (d.description !== undefined) {
+    product.description = sanitizeText(d.description);
+    product.descriptionEn = sanitizeText(d.description);
+  }
+  if (d.categoryId !== undefined) product.categoryId = d.categoryId;
+  if (d.type !== undefined) product.type = d.type;
+  if (d.stock !== undefined) {
+    product.stock = d.stock;
+    if (product.variants[0]) product.variants[0].stock = d.stock;
+  }
+  if (d.status !== undefined) product.status = d.status;
+  if (d.prices !== undefined) {
+    const primaryCur: 'USD' | 'CUP' | 'EUR' = d.prices.USD ? 'USD' : d.prices.CUP ? 'CUP' : 'EUR';
+    const primaryVal = d.prices[primaryCur];
+    if (!primaryVal || primaryVal <= 0) {
+      return sendError(res, 400, 'VALIDATION_ERROR', 'Define al menos una moneda con precio mayor a 0.');
+    }
+    product.prices = d.prices;
+    product.price = primaryVal;
+    product.currency = primaryCur;
+    if (product.variants[0]) {
+      product.variants[0].price = primaryVal;
+      product.variants[0].prices = d.prices;
+    }
+  }
+  addAudit(req.user!, 'product.updated', 'product', product.id, { title: product.title, status: product.status, prices: product.prices });
+  return res.json({ product });
+});
+
+app.delete('/api/v1/seller/products/:id', requireRole(['seller', 'admin']), (req: AuthedRequest, res) => {
+  const idx = store.products.findIndex((p) => p.id === req.params.id);
+  if (idx === -1) return sendError(res, 404, 'NOT_FOUND', 'Producto no encontrado.');
+  const product = store.products[idx];
+  const isAdmin = req.user!.roles.includes('admin');
+  if (!isAdmin && product.sellerId !== req.user!.sellerId) {
+    return sendError(res, 403, 'FORBIDDEN', 'Solo puedes eliminar productos de tu propia tienda.');
+  }
+  store.products.splice(idx, 1);
+  addAudit(req.user!, 'product.deleted', 'product', product.id, { title: product.title });
+  return res.json({ ok: true, deletedId: product.id });
 });
 
 // ---------- ADMIN ----------
