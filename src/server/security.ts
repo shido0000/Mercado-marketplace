@@ -1,5 +1,5 @@
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
-import type { Role } from '../types/mercado.js';
+import type { Role } from '../types/mercado.ts';
 
 const SESSION_SECRET = process.env.AUTH_SECRET || randomBytes(32).toString('hex');
 

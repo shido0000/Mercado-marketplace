@@ -1,9 +1,8 @@
 import express, { type Request, type Response, type NextFunction } from 'express';
-import { createServer as createViteServer } from 'vite';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
-import { createInitialStore, DEMO_ROLE_USERS, HERO_IMAGE, type StoredUser } from './src/server/seedData.js';
+import { createInitialStore, DEMO_ROLE_USERS, HERO_IMAGE, type StoredUser } from './src/server/seedData.ts';
 import {
   checkApiRateLimit,
   checkLoginRateLimit,
@@ -15,8 +14,8 @@ import {
   signSessionToken,
   verifyPassword,
   verifySessionToken,
-} from './src/server/security.js';
-import type { Order, Payment, Role, SellerOrder, UserPublic } from './src/types/mercado.js';
+} from './src/server/security.ts';
+import type { Order, Payment, Role, SellerOrder, UserPublic } from './src/types/mercado.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -1056,6 +1055,7 @@ app.post('/api/v1/notifications/read-all', requireAuth, (req: AuthedRequest, res
 // ---------- MOUNT VITE / STATIC ----------
 async function start() {
   if (process.env.NODE_ENV !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',

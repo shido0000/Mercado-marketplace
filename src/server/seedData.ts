@@ -17,8 +17,8 @@ import type {
   Seller,
   ShippingMethod,
   UserPublic,
-} from '../types/mercado.js';
-import { hashPassword } from './security.js';
+} from '../types/mercado.ts';
+import { hashPassword } from './security.ts';
 import { randomBytes } from 'node:crypto';
 
 export interface StoredUser extends UserPublic {
